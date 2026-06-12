@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WordPress Media Checker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 0.875rem;
+      color: #64748b;
+      margin-bottom: 28px;
+    }
+    .config-card {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .config-card h2 {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 14px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    label {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: block;
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: #e2e8f0;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #6366f1; }
+    .post-types {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tag-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      border-radius: 20px;
+      padding: 5px 12px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .tag-toggle.active {
+      background: #312e81;
+      border-color: #6366f1;
+      color: #a5b4fc;
+    }
+    .tag-toggle input { display: none; }
+    .run-btn {
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .run-btn:hover { background: #4f46e5; }
+    .run-btn:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+    .progress-area {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    .progress-label {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .progress-bar-bg {
+      background: #0f1117;
+      border-radius: 99px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      border-radius: 99px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+    .progress-detail {
+      font-size: 0.75rem;
+      color: #475569;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 640px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-card {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    .color-total { color: #6366f1; }
+    .color-used { color: #10b981; }
+    .color-unused { color: #f59e0b; }
+    .color-error { color: #ef4444; }
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-btn {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      background: #312e81;
+      border-color: #6366f1;
+      color: #a5b4fc;
+    }
+    .search-input {
+      margin-left: auto;
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+      outline: none;
+      width: 200px;
+    }
+    .search-input:focus { border-color: #6366f1; }
+    .table-wrap {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    thead {
+      background: #161b27;
+    }
+    th {
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2d3448;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #1a2035;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1a2035; }
+    .thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+    }
+    .thumb-placeholder {
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge-used { background: #064e3b; color: #34d399; }
+    .badge-unused { background: #451a03; color: #fbbf24; }
+    .badge-checking { background: #1e1b4b; color: #a5b4fc; }
+    .used-in {
+      font-size: 0.75rem;
+      color: #64748b;
+      max-width: 240px;
+    }
+    .used-in a {
+      color: #6366f1;
+      text-decoration: none;
+    }
+    .used-in a:hover { text-decoration: underline; }
+    .filename {
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .filesize {
+      color: #475569;
+      font-size: 0.75rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: #475569;
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .error-msg {
+      background: #2d1515;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: #fca5a5;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+      border-top: 1px solid #2d3448;
+    }
+    .page-btn {
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-info { font-size: 0.8rem; color: #64748b; }
+    .export-btn {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .export-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+  </style>
+</head>
+<body>
+<h1>🖼️ WordPress Media Checker</h1>
+<p class="subtitle">Verifica quais imagens da biblioteca estão em uso em posts, páginas e post types</p>
+
+<div class="config-card">
+  <h2>Configuração</h2>
+  <div class="form-row">
+    <div>
+      <label>URL do WordPress</label>
+      <input type="text" id="wpUrl" value="" placeholder="https://meusite.com" />
+    </div>
+    <div>
+      <label>Usuário</label>
+      <input type="text" id="wpUser" value="" placeholder="admin" />
+    </div>
+    <div>
+      <label>Application Password</label>
+      <input type="password" id="wpPass" value="" placeholder="xxxx xxxx xxxx xxxx" />
+    </div>
+  </div>
+  <div style="margin-bottom:14px">
+    <label style="margin-bottom:8px">Post Types para verificar</label>
+    <div class="post-types" id="postTypesContainer">
+      <label class="tag-toggle active" data-type="posts">
+        <input type="checkbox" value="posts" checked /> 📝 Posts
+      </label>
+      <label class="tag-toggle active" data-type="pages">
+        <input type="checkbox" value="pages" checked /> 📄 Páginas
+      </label>
+    </div>
+    <div style="font-size:0.75rem; color:#475569">Os post types adicionais serão carregados automaticamente ao conectar.</div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+    <button class="run-btn" id="runBtn" onclick="startCheck()">▶ Iniciar Verificação</button>
+    <button class="run-btn" id="loadTypesBtn" onclick="loadPostTypes()" style="background:#1e2330; border:1px solid #2d3448; color:#94a3b8">🔍 Carregar Post Types</button>
+    <div style="font-size:0.75rem; color:#475569; flex:1">
+      Itens por página:
+      <input type="number" id="perPage" value="100" min="10" max="100" style="width:60px; display:inline-block; margin-left:6px" />
+    </div>
+  </div>
+</div>
+
+<div class="error-msg" id="errorMsg"></div>
+
+<div class="progress-area" id="progressArea">
+  <div class="progress-label" id="progressLabel">Iniciando...</div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressBar"></div>
+  </div>
+  <div class="progress-detail" id="progressDetail"></div>
+</div>
+
+<div id="statsRow" class="stats-row" style="display:none">
+  <div class="stat-card">
+    <div class="stat-number color-total" id="statTotal">0</div>
+    <div class="stat-label">Total de Mídias</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number color-used" id="statUsed">0</div>
+    <div class="stat-label">Em Uso</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number color-unused" id="statUnused">0</div>
+    <div class="stat-label">Não Usadas</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number color-error" id="statSize">0</div>
+    <div class="stat-label">Tamanho Total (não usadas)</div>
+  </div>
+</div>
+
+<div id="resultsArea" style="display:none">
+  <div class="filters">
+    <button class="filter-btn active" id="filterAll" onclick="setFilter('all')">Todas</button>
+    <button class="filter-btn" id="filterUsed" onclick="setFilter('used')">✅ Em Uso</button>
+    <button class="filter-btn" id="filterUnused" onclick="setFilter('unused')">⚠️ Não Usadas</button>
+    <button class="export-btn" onclick="exportCSV()">⬇ Exportar CSV</button>
+    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Buscar por nome..." oninput="renderTable()" />
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Thumb</th>
+          <th>Arquivo</th>
+          <th>Tipo</th>
+          <th>Tamanho</th>
+          <th>Status</th>
+          <th>Usado em</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="pagination" id="paginationArea">
+      <button class="page-btn" id="prevBtn" onclick="changePage(-1)">← Anterior</button>
+      <span class="page-info" id="pageInfo"></span>
+      <button class="page-btn" id="nextBtn" onclick="changePage(1)">Próxima →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allMedia = [];
+  let filteredMedia = [];
+  let currentFilter = 'all';
+  let currentPage = 1;
+  const PAGE_SIZE = 50;
+
+  function getAuth() {
+    const user = document.getElementById('wpUser').value.trim();
+    const pass = document.getElementById('wpPass').value.trim();
+    return 'Basic ' + btoa(user + ':' + pass);
+  }
+
+  function getUrl() {
+    return document.getElementById('wpUrl').value.trim().replace(/\/$/, '');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('errorMsg').style.display = 'none';
+  }
+
+  function setProgress(label, pct, detail) {
+    document.getElementById('progressArea').style.display = 'block';
+    document.getElementById('progressLabel').textContent = label;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressDetail').textContent = detail || '';
+  }
+
+  function getSelectedTypes() {
+    const checked = document.querySelectorAll('#postTypesContainer .tag-toggle.active input');
+    return Array.from(checked).map(i => i.value);
+  }
+
+  async function loadPostTypes() {
+    const url = getUrl();
+    const auth = getAuth();
+    hideError();
+    try {
+      const res = await fetch(`${url}/wp-json/wp/v2/types`, {
+        headers: { Authorization: auth }
+      });
+      if (!res.ok) throw new Error(`Erro ${res.status}: ${res.statusText}`);
+      const types = await res.json();
+      const container = document.getElementById('postTypesContainer');
+      const existing = Array.from(container.querySelectorAll('input')).map(i => i.value);
+      const icons = { posts: '📝', pages: '📄', product: '🛍️', attachment: '🖼️' };
+      for (const [slug, info] of Object.entries(types)) {
+        if (slug === 'attachment' || existing.includes(slug)) continue;
+        const icon = icons[slug] || '📦';
+        const label = document.createElement('label');
+        label.className = 'tag-toggle';
+        label.dataset.type = slug;
+        label.innerHTML = `<input type="checkbox" value="${slug}" /> ${icon} ${info.name}`;
+        label.addEventListener('click', function(e) {
+          e.preventDefault();
+          this.classList.toggle('active');
+          const cb = this.querySelector('input');
+          cb.checked = !cb.checked;
+        });
+        container.appendChild(label);
+      }
+      document.getElementById('progressArea').style.display = 'none';
+    } catch (e) {
+      showError('Erro ao carregar post types: ' + e.message);
+    }
+  }
+
+  document.querySelectorAll('.tag-toggle').forEach(label => {
+    label.addEventListener('click', function(e) {
+      e.preventDefault();
+      this.classList.toggle('active');
+      const cb = this.querySelector('input');
+      cb.checked = !cb.checked;
+    });
+  });
+
+  async function fetchAllMedia(url, auth, perPage) {
+    let page = 1;
+    let all = [];
+    while (true) {
+      const res = await fetch(
+        `${url}/wp-json/wp/v2/media?per_page=${perPage}&page=${page}&media_type=image`,
+        { headers: { Authorization: auth } }
+      );
+      if (!res.ok) {
+        if (res.status === 400) break;
+        throw new Error(`Erro ao buscar mídias: ${res.status} ${res.statusText}`);
+      }
+      const total = parseInt(res.headers.get('X-WP-TotalPages') || '1');
+      const data = await res.json();
+      all = all.concat(data);
+      setProgress(
+        `Buscando mídias...`,
+        Math.round((page / total) * 30),
+        `Página ${page} de ${total} — ${all.length} imagens encontradas`
+      );
+      if (page >= total) break;
+      page++;
+    }
+    return all;
+  }
+
+  async function fetchAllPosts(url, auth, type, perPage) {
+    let page = 1;
+    let all = [];
+    while (true) {
+      const res = await fetch(
+        `${url}/wp-json/wp/v2/${type}?per_page=${perPage}&page=${page}&_fields=id,title,link,featured_media,content`,
+        { headers: { Authorization: auth } }
+      );
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 404) break;
+        throw new Error(`Erro em ${type}: ${res.status}`);
+      }
+      const total = parseInt(res.headers.get('X-WP-TotalPages') || '1');
+      const data = await res.json();
+      all = all.concat(data);
+      if (page >= total) break;
+      page++;
+    }
+    return all;
+  }
+
+  function extractMediaIds(content) {
+    const ids = new Set();
+    if (!content) return ids;
+    const classMatches = content.matchAll(/wp-image-(\d+)/g);
+    for (const m of classMatches) ids.add(parseInt(m[1]));
+    const dataMatches = content.matchAll(/data-id="(\d+)"/g);
+    for (const m of dataMatches) ids.add(parseInt(m[1]));
+    const urlMatches = content.matchAll(/attachment_id=(\d+)/g);
+    for (const m of urlMatches) ids.add(parseInt(m[1]));
+    return ids;
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return '—';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+
+  async function startCheck() {
+    hideError();
+    allMedia = [];
+    filteredMedia = [];
+    currentPage = 1;
+    document.getElementById('runBtn').disabled = true;
+    document.getElementById('statsRow').style.display = 'none';
+    document.getElementById('resultsArea').style.display = 'none';
+    const url = getUrl();
+    const auth = getAuth();
+    const perPage = Math.min(100, Math.max(10, parseInt(document.getElementById('perPage').value) || 100));
+    const selectedTypes = getSelectedTypes();
+    try {
+      const mediaItems = await fetchAllMedia(url, auth, perPage);
+      const usageMap = {};
+      const totalTypes = selectedTypes.length;
+      for (let ti = 0; ti < totalTypes; ti++) {
+        const type = selectedTypes[ti];
+        setProgress(
+          `Buscando ${type}...`,
+          30 + Math.round((ti / totalTypes) * 50),
+          `Tipo ${ti + 1} de ${totalTypes}`
+        );
+        const posts = await fetchAllPosts(url, auth, type, perPage);
+        for (const post of posts) {
+          const title = post.title?.rendered || `#${post.id}`;
+          const link = post.link || '#';
+          if (post.featured_media && post.featured_media > 0) {
+            if (!usageMap[post.featured_media]) usageMap[post.featured_media] = [];
+            usageMap[post.featured_media].push({ title, link, type, via: 'destaque' });
+          }
+          const contentRaw = post.content?.rendered || '';
+          const ids = extractMediaIds(contentRaw);
+          for (const id of ids) {
+            if (!usageMap[id]) usageMap[id] = [];
+            usageMap[id].push({ title, link, type, via: 'conteúdo' });
+          }
+        }
+      }
+      setProgress('Consolidando resultados...', 90, '');
+      let totalUnusedBytes = 0;
+      allMedia = mediaItems.map(item => {
+        const usages = usageMap[item.id] || [];
+        const fileSize = item.media_details?.filesize || 0;
+        if (usages.length === 0) totalUnusedBytes += fileSize;
+        return {
+          id: item.id,
+          filename: item.slug || item.title?.rendered || `#${item.id}`,
+          title: item.title?.rendered || '',
+          url: item.source_url || '',
+          thumb: item.media_details?.sizes?.thumbnail?.source_url || item.source_url || '',
+          mime: item.mime_type || '',
+          fileSize,
+          usages,
+          used: usages.length > 0,
+          editLink: item.link || '#'
+        };
+      });
+      const used = allMedia.filter(m => m.used).length;
+      const unused = allMedia.filter(m => !m.used).length;
+      document.getElementById('statTotal').textContent = allMedia.length;
+      document.getElementById('statUsed').textContent = used;
+      document.getElementById('statUnused').textContent = unused;
+      document.getElementById('statSize').textContent = formatBytes(totalUnusedBytes);
+      document.getElementById('statsRow').style.display = 'grid';
+      setProgress('Concluído!', 100, `${allMedia.length} imagens verificadas`);
+      setTimeout(() => { document.getElementById('progressArea').style.display = 'none'; }, 1500);
+      setFilter('all');
+      document.getElementById('resultsArea').style.display = 'block';
+    } catch (e) {
+      showError('❌ ' + e.message);
+      document.getElementById('progressArea').style.display = 'none';
+    } finally {
+      document.getElementById('runBtn').disabled = false;
+    }
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    currentPage = 1;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('filter' + f.charAt(0).toUpperCase() + f.slice(1)).classList.add('active');
+    renderTable();
+  }
+
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    filteredMedia = allMedia.filter(m => {
+      if (currentFilter === 'used' && !m.used) return false;
+      if (currentFilter === 'unused' && m.used) return false;
+      if (search && !m.filename.toLowerCase().includes(search) && !m.title.toLowerCase().includes(search)) return false;
+      return true;
+    });
+    const totalPages = Math.ceil(filteredMedia.length / PAGE_SIZE) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageItems = filteredMedia.slice(start, start + PAGE_SIZE);
+    const tbody = document.getElementById('tableBody');
+    if (pageItems.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🔍</div><div>Nenhuma mídia encontrada</div></div></td></tr>`;
+    } else {
+      tbody.innerHTML = pageItems.map(m => {
+        const badgeClass = m.used ? 'badge-used' : 'badge-unused';
+        const badgeText = m.used ? '✅ Em uso' : '⚠️ Não usada';
+        const usedInHtml = m.usages.length > 0
+          ? m.usages.slice(0, 3).map(u =>
+              `<a href="${u.link}" target="_blank">${u.title.substring(0,35)}${u.title.length>35?'…':''}</a> <span style="color:#374151">(${u.via})</span>`
+            ).join('<br>') + (m.usages.length > 3 ? `<br><span style="color:#475569">+${m.usages.length - 3} mais</span>` : '')
+          : '<span style="color:#374151">—</span>';
+        const thumbHtml = m.thumb
+          ? `<img class="thumb" src="${m.thumb}" onerror="this.style.display='none'" />`
+          : `<div class="thumb-placeholder">🖼️</div>`;
+        return `<tr>
+          <td>${thumbHtml}</td>
+          <td>
+            <div class="filename" title="${m.url}">${m.filename}</div>
+            <div class="filesize">ID: ${m.id}</div>
+          </td>
+          <td><span style="color:#64748b;font-size:0.75rem">${m.mime.replace('image/','')}</span></td>
+          <td><span class="filesize">${formatBytes(m.fileSize)}</span></td>
+          <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+          <td><div class="used-in">${usedInHtml}</div></td>
+        </tr>`;
+      }).join('');
+    }
+    document.getElementById('pageInfo').textContent = `Página ${currentPage} de ${totalPages} (${filteredMedia.length} itens)`;
+    document.getElementById('prevBtn').disabled = currentPage <= 1;
+    document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+  }
+
+  function changePage(dir) {
+    const totalPages = Math.ceil(filteredMedia.length / PAGE_SIZE) || 1;
+    currentPage = Math.max(1, Math.min(totalPages, currentPage + dir));
+    renderTable();
+  }
+
+  function exportCSV() {
+    const rows = [['ID', 'Arquivo', 'Tipo', 'Tamanho', 'Status', 'Usado em', 'URL']];
+    filteredMedia.forEach(m => {
+      rows.push([
+        m.id,
+        m.filename,
+        m.mime,
+        m.fileSize,
+        m.used ? 'Em uso' : 'Não usada',
+        m.usages.map(u => u.title).join(' | '),
+        m.url
+      ]);
+    });
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'wp-media-checker.csv';
+    a.click();
+  }
+</script>
+</body>
+</html>
